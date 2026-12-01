@@ -3,13 +3,17 @@ name: tw-risk-daily
 # 排程只在預設分支（main）上的 workflow 生效；程式與資料一律從 LIVE 分支取用。
 on:
   schedule:
-    - cron: "17 11 * * 1-5"   # 台北 19:17（週一到週五）
+    # 2026-11-30 使用者要求每日更新統一在台北 20:45：抓資料提前到 20:12（約需 3–15 分鐘），22:12 再補抓一次（融資等晚公布資料）。
+    # GitHub 排程常延遲數小時；20:45 預警排程任務若見資料不是當日會手動觸發本 workflow。
+    - cron: "12 12 * * 1-5"   # 台北 20:12（週一到週五）
+    - cron: "12 14 * * 1-5"   # 台北 22:12 補抓
   workflow_dispatch:
   push:
     branches: [claude/project-thread-klgrmx]
     paths: [.github/workflows/tw-risk-daily.yml]
 permissions:
   contents: write
+  issues: write
 concurrency: tw-risk-daily
 env:
   LIVE: claude/project-thread-klgrmx
@@ -37,3 +41,62 @@ jobs:
           git commit -m "Daily risk update $(jq -r .date tw-model/reports/risk_today.json)" || echo "nothing to commit"
           git pull --no-rebase --no-edit origin "$LIVE" || true
           git push origin HEAD:"$LIVE"
+      - name: 開 Issue 通知（警訊／風險解除／更新失敗）
+        # 2026-11-30 使用者選擇：Claude 排程服務啟動即失敗，改由本 workflow 開 Issue 推播（GitHub App／Email）。
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          """tw-risk-daily 收尾：有警訊、風險解除或更新失敗時開一則 GitHub Issue（同一天同類只開一次）。"""
+          import json, os, subprocess, datetime as dt
+          from zoneinfo import ZoneInfo
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          today = dt.datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+          path = "tw-model/reports/risk_today.json"
+          d = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+          date = d.get("date", "")
+
+          def pct(x):
+              return "—" if x is None else f"{x*100:.1f}%"
+
+          lines = []
+          if os.environ.get("JOB_STATUS") != "success":
+              title = f"❌ 台股資料更新失敗 {today}"
+              lines.append(f"執行紀錄：{os.environ.get('RUN_URL')}")
+          elif d.get("rebuy_alert"):
+              title = f"✅ 台股風險解除（回補提醒，非看漲訊號）{date}"
+          elif d.get("alerts"):
+              title = f"⚠ 台股風險預警 {date}"
+          else:
+              print(f"無警訊 {date}：大跌機率 {pct(d.get('p_drawdown_7pct_within_20d'))}，建議持股 {pct(d.get('suggest_equity'))}")
+              raise SystemExit(0)
+
+          if d:
+              lines += [
+                  f"資料日期：{date}（今日 {today}）",
+                  f"警訊：{'; '.join(map(str, d.get('alerts') or [])) or '無'}",
+                  f"收盤：{d.get('close')}",
+                  f"大跌機率（20 日內跌 7%）：{pct(d.get('p_drawdown_7pct_within_20d'))}（門檻 25%，基準率 {pct(d.get('base_rate'))}）",
+                  f"建議持股：{pct(d.get('suggest_equity'))}",
+                  f"預測年化波動：{pct(d.get('pred_vol_20d_ann'))}",
+                  f"外資選擇權偏向：{d.get('opt_fgn_bias')}",
+              ]
+              if d.get("warning_trading_days_left") is not None:
+                  lines.append(f"警訊還需維持：{d['warning_trading_days_left']} 個交易日")
+          lines.append("\n模型只預測大跌風險與波動大小，不預測漲跌方向。")
+
+          def gh(*args):
+              return subprocess.run(["gh", "api", *args], capture_output=True, text=True, check=True).stdout
+
+          existing = json.loads(gh(f"repos/{repo}/issues?state=all&per_page=30&labels=tw-risk"))
+          if any(i["title"] == title for i in existing):
+              print("已通知過：", title)
+              raise SystemExit(0)
+          gh("-X", "POST", f"repos/{repo}/issues", "-f", f"title={title}", "-f", "body=" + "\n".join(lines),
+             "-f", "labels[]=tw-risk", "-f", f"assignees[]={os.environ.get('GITHUB_REPOSITORY_OWNER', '')}")
+          print("已開 Issue：", title)
+          PY
