@@ -76,9 +76,9 @@ def report_blocks(t, hall, r68, r95, thr):
     trend = (f"・趨勢參考：指數{'站上' if tr['above'] else '跌破'} 200 日線（{tr['ma200']:,} 點），"
              f"在線{'上' if tr['above'] else '下'} {abs(tr['dist_pct']):.1%}。僅供參考，不作買賣依據。") if tr else None
     riskt = ("，".join(risk) + "。" if risk else "") + "模型只預測風險，不預測漲跌方向。"
-    watch = (f"每天 20:43 的預警。大跌機率如果回到 {thr:.0%} 以上，就要減碼到{'一半' if cut == .5 else f'{cut:.0%}'}。"
+    watch = (f"每天 20:45 的預警。大跌機率如果回到 {thr:.0%} 以上，就要減碼到{'一半' if cut == .5 else f'{cut:.0%}'}。"
              if not t["warning_active"] else
-             f"每天 20:43 的預警。警訊期間維持減碼；連續 {int(t['params']['hold'])} 個交易日未再超過 {thr:.0%} 才回到正常部位。")
+             f"每天 20:45 的預警。警訊期間維持減碼；連續 {int(t['params']['hold'])} 個交易日未再超過 {thr:.0%} 才回到正常部位。")
     B, S, G = 18, 16, .16
     return [
         (f"台股風險週報｜資料至 {d:%Y/%m/%d}", 17, INK2, "normal", 0),
@@ -173,7 +173,8 @@ def main():
     ax[3].annotate(f"{t['suggest_equity']:.0%}", (d, t["suggest_equity"] * 100), xytext=(6, 0), textcoords="offset points", fontsize=15, color=INK, fontweight="bold")
     ax[3].set_ylim(0, 105); ax[3].set_title("建議持股比例（%）", loc="left", fontsize=15, color=INK)
     ax[3].set_xlim(h.index[0], nxt + pd.Timedelta(days=6))
-    ax[3].xaxis.set_major_locator(matplotlib.dates.MonthLocator()); ax[3].xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%-m月"))
+    ax[3].xaxis.set_major_locator(matplotlib.dates.MonthLocator()); ax[3].xaxis.set_major_formatter(  # "%-m" 在 Windows 不支援，改用函式
+        matplotlib.ticker.FuncFormatter(lambda x, _: f"{matplotlib.dates.num2date(x).month}月"))
 
     for a in ax[:-1]: plt.setp(a.get_xticklabels(), visible=False)
     out = os.path.join(R, "risk_weekly.png"); fig.savefig(out, dpi=DPI, facecolor=SURF); print(out)
