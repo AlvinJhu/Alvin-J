@@ -2,11 +2,7 @@ name: tw-risk-daily
 # 使用者同意（2026-11-22「我同意建立排程」）：每個交易日收盤後抓最新資料、跑 risk_model.py（v3.2），結果 commit 回 LIVE 分支。
 # 排程只在預設分支（main）上的 workflow 生效；程式與資料一律從 LIVE 分支取用。
 on:
-  schedule:
-    # 2026-11-30 使用者要求每日更新統一在台北 20:45：抓資料提前到 20:12（約需 3–15 分鐘），22:12 再補抓一次（融資等晚公布資料）。
-    # GitHub 排程常延遲數小時；20:45 預警排程任務若見資料不是當日會手動觸發本 workflow。
-    - cron: "12 12 * * 1-5"   # 台北 20:12（週一到週五）
-    - cron: "12 14 * * 1-5"   # 台北 22:12 補抓
+  # 2026-12-03 使用者決定：每日排程改在本機 Windows 工作排程器 20:45 執行（GitHub 排程常延遲或跳過），這裡只留手動觸發當備援。
   workflow_dispatch:
   push:
     branches: [claude/project-thread-klgrmx]
