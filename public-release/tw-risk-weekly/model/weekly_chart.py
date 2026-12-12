@@ -174,7 +174,8 @@ def main():
     ax[3].annotate(f"{t['suggest_equity']:.0%}", (d, t["suggest_equity"] * 100), xytext=(6, 0), textcoords="offset points", fontsize=15, color=INK, fontweight="bold")
     ax[3].set_ylim(0, 105); ax[3].set_title("建議持股比例（%）", loc="left", fontsize=15, color=INK)
     ax[3].set_xlim(h.index[0], nxt + pd.Timedelta(days=6))
-    ax[3].xaxis.set_major_locator(matplotlib.dates.MonthLocator()); ax[3].xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%-m月"))
+    ax[3].xaxis.set_major_locator(matplotlib.dates.MonthLocator()); ax[3].xaxis.set_major_formatter(  # "%-m" 在 Windows 不支援，改用函式
+        matplotlib.ticker.FuncFormatter(lambda x, _: f"{matplotlib.dates.num2date(x).month}月"))
 
     for a in ax[:-1]: plt.setp(a.get_xticklabels(), visible=False)
     out = os.path.join(R, "risk_weekly.png"); fig.savefig(out, dpi=DPI, facecolor=SURF); print(out)
