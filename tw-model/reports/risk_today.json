@@ -1,23 +1,23 @@
 {
-  "date": "2026-12-21",
-  "close": 39520.69,
-  "pred_vol_20d_ann": 0.3575,
+  "date": "2026-12-22",
+  "close": 38667.49,
+  "pred_vol_20d_ann": 0.3589,
   "vol_percentile_since_2016": 0.935,
-  "p_drawdown_7pct_within_20d": 0.023,
-  "base_rate": 0.118,
+  "p_drawdown_7pct_within_20d": 0.042,
+  "base_rate": 0.119,
   "range_20d_68": [
-    35734,
-    43708
+    34949,
+    42781
   ],
   "range_20d_95": [
-    32441,
-    48145
+    31717,
+    47141
   ],
-  "VaR95_1d_pct": -0.037,
-  "opt_fgn_bias": 0.4483,
+  "VaR95_1d_pct": -0.0372,
+  "opt_fgn_bias": 0.473,
   "warning_active": false,
   "last_warning_day": "2026-10-29",
-  "suggest_equity": 0.615,
+  "suggest_equity": 0.613,
   "params": {
     "target": 0.22,
     "cut": 0.5,
@@ -27,19 +27,19 @@
   },
   "rebuy_alert": false,
   "trend_ma200": {
-    "ma200": 42172,
-    "dist_pct": -0.0629,
+    "ma200": 42194,
+    "dist_pct": -0.0836,
     "above": false,
     "note": "僅供參考，不作買賣依據"
   },
   "data_last_date": {
-    "vix": "2026-12-21",
-    "usdtwd": "2026-12-21",
-    "sox": "2026-12-18",
-    "inst": "2026-12-21",
-    "margin": "2026-12-21",
-    "opt_txo_inst": "2026-12-21",
-    "fut_tx_inst": "2026-12-21"
+    "vix": "2026-12-22",
+    "usdtwd": "2026-12-22",
+    "sox": "2026-12-21",
+    "inst": "2026-12-22",
+    "margin": "2026-12-22",
+    "opt_txo_inst": "2026-12-22",
+    "fut_tx_inst": "2026-12-22"
   },
   "alerts": []
 }
