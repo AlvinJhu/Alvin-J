@@ -339,3 +339,36 @@ Moskowitz, T. J., Ooi, Y. H., & Pedersen, L. H. (2012). Time series momentum. *J
 改回 v3.1：`python risk_model.py --cut 0.25`；用 2018–2022 網格選參數：`--grid`。
 依據見上節：每年少付約 1% 保費，保留約 3/4 防跌效果。2023–2026 保留期 Sharpe 1.53、最大回撤 -19.3%（v3.1 為 1.66、-18.7%）。
 2026-11-20 讀數：大跌警訊仍在（最後觸發 11-11），預測 20 日波動 52%，建議持股 21%（v3.1 為 11%）。
+
+## Kronos K 棒模擬（`kronos_paths.py`、`kronos_eval.py`、`kronos_chart.py`，2026-12-22，研究用，不改 v3.2）
+用開源 K 線模型 Kronos（Shi et al., 2025）逐日模擬加權指數未來 20 日的 100 條 K 棒路徑，2022/7–2026/12，跟丟銅板／永遠看漲、v3.2 波動區間比較。
+
+**結論：方向與區間都沒過關，不採用 Kronos。** 對照用的「歷史 K 棒重抽」（最近 750 根 K 棒除以當時預測波動，隨機抽出再乘上今天的 v3.2 預測波動）區間比 v3.2 略準，扇形圖改用它。
+
+洩漏：論文附錄寫明預訓練資料到 2024/6，且含台灣加權指數。因此只用 2024/7 起判斷（20 日預測約 29 段不重疊，偏短）。釋出的權重是否同一截止日，作者沒有另外證實。
+
+方向（原始分布、90 根 K 棒、Kronos-base）：
+| 預測天數 | 訓練期內 2023/1–2024/6 AUC | 2024/7 起 AUC（95% CI） | 命中率 vs 永遠看漲 |
+|---|---|---|---|
+| 1 日 | 0.594 | 0.491（0.45–0.53） | 46% vs 55% |
+| 5 日 | 0.524 | 0.484（0.42–0.56） | 46% vs 59% |
+| 20 日 | 0.496 | 0.484（0.37–0.64） | 38% vs 68% |
+
+1 日 AUC 在訓練期內顯著、截止後消失，符合洩漏的樣子，但也可能是行情不同，無法分辨。所有設定在 2024/7 起的 AUC 最高 0.523，信賴區間都含 0.5。
+
+區間（2024/7 起，20 日收盤）：
+| 模型 | 68% 涵蓋 | 95% 涵蓋 | CRPS 相對 v3.2（95% CI） |
+|---|---|---|---|
+| v3.2 波動區間 | 57% | 85% | — |
+| 歷史 K 棒重抽 | 63% | 89% | -1.9%（-3.4～-0.5） |
+| Kronos-base | 11% | 24% | +181%（+117～+251） |
+| Kronos-base 對齊＋校準 | 66% | 96% | +127%（+91～+169），寬度是 v3.2 的 3 倍以上 |
+
+失敗原因：Kronos 會把價格往輸入視窗的平均拉回，而且路徑彼此太像、範圍過窄；台股 2024 年後趨勢強，拉回的假設經常錯。
+
+事後調整：先用 400 根（官方 README 範例）測 Kronos-small，結果很差（1 日誤差為「不變」的 2.4 倍），才改用 90 根（官方日 K 微調設定）。兩種都列在報表。沒有做台股微調。
+
+執行：`git clone https://github.com/shiyu-coder/Kronos`，設定 `KRONOS_DIR`，另裝 `torch einops huggingface_hub safetensors`。
+`python kronos_paths.py --selftest`（逐值對照官方程式）；`python kronos_paths.py --model base --cfg range --samples 100 --out kronos_paths/base_90_range_0.npz`；`python kronos_eval.py --paths kronos_paths`；`python kronos_chart.py`。
+
+文獻：Shi, Y., et al. (2025). *Kronos: A foundation model for the language of financial markets*. arXiv:2508.02739. Barone-Adesi, G., Giannopoulos, K., & Vosper, L. (1999). VaR without correlations for portfolios of derivative securities. *Journal of Futures Markets, 19*(5), 583–602.
