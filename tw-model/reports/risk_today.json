@@ -3,7 +3,7 @@
   "close": 38835.27,
   "pred_vol_20d_ann": 0.2796,
   "vol_percentile_since_2016": 0.889,
-  "p_drawdown_7pct_within_20d": 0.076,
+  "p_drawdown_7pct_within_20d": 0.075,
   "base_rate": 0.121,
   "range_20d_68": [
     35894,
@@ -35,7 +35,7 @@
   "data_last_date": {
     "vix": "2026-12-31",
     "usdtwd": "2026-12-31",
-    "sox": "2026-12-30",
+    "sox": "2026-12-31",
     "inst": "2026-12-31",
     "margin": "2026-12-31",
     "opt_txo_inst": "2026-12-31",
